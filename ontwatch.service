@@ -1,0 +1,14 @@
+[Unit]
+Description=ONTWatch - Huawei ONT dashboard
+After=network-online.target
+
+[Service]
+Type=simple
+User=enoch
+WorkingDirectory=/home/enoch/ontwatch
+ExecStart=/home/enoch/ontwatch/venv/bin/python app.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

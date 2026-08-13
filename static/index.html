@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07090D">
+<title>ONTWATCH</title>
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@500,700&f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fragment+Mono&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --ink: #07090D;
+    --glass: #121820;
+    --glass2: #0D1219;
+    --hair: #1E2732;
+    --signal: #FFB454;
+    --signal-soft: rgba(255, 180, 84, .14);
+    --light: #E8ECEF;
+    --dust: #7A8B99;
+    --down: 60, 45%;
+    --danger: #E05B4D;
+    --teal: #3AD6C2;
+    --ice: #9FB8FF;
+    --sand: #F2C063;
+    --grey: #8FA3B8;
+    --sans: "Satoshi", system-ui, sans-serif;
+    --display: "Cabinet Grotesk", var(--sans);
+    --mono: "Fragment Mono", ui-monospace, "Cascadia Code", monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background:
+      radial-gradient(1200px 420px at 78% -12%, rgba(255, 180, 84, .05), transparent 62%),
+      var(--ink);
+    color: var(--light);
+    font-family: var(--sans);
+    min-height: 100vh;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 26px 20px 60px; }
+  a, button { -webkit-tap-highlight-color: transparent; }
+  button { font-family: inherit; }
+  :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; border-radius: 4px; }
+
+  header {
+    display: flex; align-items: center; gap: 16px;
+    padding-bottom: 18px; border-bottom: 1px solid var(--hair); margin-bottom: 22px;
+  }
+  .wordmark { font-family: var(--display); font-weight: 700; font-size: 19px; letter-spacing: .18em; }
+  .wordmark em { font-style: normal; color: var(--signal); }
+  .tag { color: var(--dust); font-family: var(--mono); font-size: 11px; margin-top: 3px; letter-spacing: .06em; }
+  .spacer { flex: 1; min-width: 12px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: .12em;
+    color: var(--dust); border: 1px solid var(--hair); background: var(--glass);
+    padding: 7px 12px; border-radius: 999px;
+  }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dust); }
+  .pill.online .dot { background: var(--signal); box-shadow: 0 0 8px var(--signal); }
+  .pill.offline .dot { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+  .pill.reconnecting .dot { background: var(--sand); box-shadow: 0 0 8px var(--sand); }
+  .updated { font-family: var(--mono); font-size: 11px; color: var(--dust); white-space: nowrap; }
+
+  .hero {
+    background: linear-gradient(180deg, var(--glass), var(--glass2));
+    border: 1px solid var(--hair); border-radius: 16px;
+    padding: 22px 24px 24px; margin-bottom: 20px;
+  }
+  .strand { position: relative; height: 12px; border-radius: 999px; overflow: hidden; background: var(--signal-soft); }
+  .strand::before {
+    content: ""; position: absolute; inset: 0; border-radius: 999px;
+    box-shadow: inset 0 0 10px rgba(255, 180, 84, .22), inset 0 1px 0 rgba(255, 180, 84, .25);
+  }
+  .strand::after {
+    content: ""; position: absolute; inset: 0; border-radius: 999px;
+    background: repeating-linear-gradient(90deg, transparent 0 46px, rgba(255, 180, 84, .08) 46px 47px);
+  }
+  .pulse {
+    position: absolute; top: 50%; left: 0;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: radial-gradient(circle, #FFE9C2 0%, var(--signal) 38%, transparent 72%);
+    transform: translate(-50%, -50%);
+    animation: travel 4.6s linear infinite;
+    container-type: inline-size;
+  }
+  @keyframes travel {
+    from { transform: translate(-50%, -50%) translateX(0); }
+    to { transform: translate(-50%, -50%) translateX(1140px); }
+  }
+  .strand.dark { opacity: .25; }
+  .strand.dark .pulse { animation-play-state: paused; opacity: .15; }
+  .hero-meta {
+    display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap;
+    margin: 16px 0 20px; font-family: var(--mono); font-size: 12px; color: var(--dust);
+  }
+  .hero-meta .ip { color: var(--light); }
+  .copybtn {
+    background: none; border: none; color: var(--signal); cursor: pointer;
+    font-size: 13px; padding: 0 2px; font-family: var(--mono);
+  }
+  .copybtn:hover { text-shadow: 0 0 8px var(--signal); }
+  .readouts {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+  }
+  .readout { padding-top: 14px; border-top: 1px solid var(--hair); min-width: 0; }
+  .readout .cap {
+    font-family: var(--mono); font-size: 10px; letter-spacing: .18em;
+    color: var(--dust); text-transform: uppercase; margin-bottom: 6px;
+  }
+  .readout .big {
+    font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1.05;
+    font-variant-numeric: tabular-nums; word-break: break-word;
+  }
+  .readout .big .unit { font-size: 15px; color: var(--dust); font-weight: 500; margin-left: 2px; }
+  .readout.down .big { color: var(--signal); }
+  .readout.up .big { color: var(--light); }
+  .readout .sub { font-family: var(--mono); font-size: 11px; color: var(--dust); margin-top: 5px; }
+  .readout .sess { font-family: var(--mono); font-size: 16px; color: var(--light); font-variant-numeric: tabular-nums; word-break: break-word; }
+
+  .panel {
+    background: linear-gradient(180deg, var(--glass), var(--glass2));
+    border: 1px solid var(--hair); border-radius: 16px; padding: 20px 22px;
+  }
+  .panel + .panel { margin-top: 20px; }
+  .panel-head {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .panel-head h2 {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .2em;
+    text-transform: uppercase; color: var(--dust); font-weight: 400;
+  }
+  .panel-head h2::before { content: ""; display: inline-block; width: 14px; height: 1px; background: var(--signal); vertical-align: middle; margin-right: 10px; }
+  .panel-head .hint { color: var(--dust); font-family: var(--mono); font-size: 11px; margin-left: auto; }
+  .range { display: flex; gap: 4px; background: var(--glass2); border: 1px solid var(--hair); border-radius: 9px; padding: 3px; }
+  .range button {
+    background: none; border: none; color: var(--dust); cursor: pointer;
+    font-family: var(--mono); font-size: 11px; letter-spacing: .1em;
+    padding: 6px 12px; border-radius: 6px;
+    transition: background-color .15s, color .15s;
+  }
+  .range button:hover { color: var(--light); }
+  .range button.active { background: var(--signal); color: #1A1204; font-weight: 700; }
+  .chart-box { position: relative; height: 260px; }
+  .chart-cover {
+    position: absolute; inset: 0; display: grid; place-items: center; z-index: 2;
+    background: linear-gradient(180deg, var(--glass), var(--glass2));
+    color: var(--dust); font-family: var(--mono); font-size: 12px; letter-spacing: .06em;
+    border-radius: 8px;
+  }
+  .share { display: flex; align-items: center; gap: 14px; margin-top: 16px; flex-wrap: wrap; }
+  .share .bar {
+    flex: 1; min-width: 180px; height: 10px; border-radius: 999px; overflow: hidden;
+    display: flex; background: var(--glass2); border: 1px solid var(--hair);
+  }
+  .share .bar i { height: 100%; min-width: 2px; }
+  .share .legend { display: flex; gap: 14px; flex-wrap: wrap; font-family: var(--mono); font-size: 11px; color: var(--dust); }
+  .share .legend .item { display: inline-flex; align-items: center; gap: 6px; }
+  .share .legend .sw { width: 8px; height: 8px; border-radius: 2px; }
+  .share .legend b { color: var(--light); font-weight: 400; font-variant-numeric: tabular-nums; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left; font-family: var(--mono); font-size: 10px; font-weight: 400;
+    letter-spacing: .16em; text-transform: uppercase; color: var(--dust);
+    padding: 0 10px 10px; border-bottom: 1px solid var(--hair);
+  }
+  td { padding: 11px 10px; border-bottom: 1px solid #161D27; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  .dev { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .dev .name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dev .mac { font-family: var(--mono); font-size: 10px; color: var(--dust); letter-spacing: .04em; }
+  .dev .ico { width: 30px; height: 30px; border-radius: 8px; background: var(--glass2); border: 1px solid var(--hair); display: grid; place-items: center; flex: none; }
+  .band { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+  .band.g2 { color: var(--teal); border: 1px solid rgba(58, 214, 194, .35); }
+  .band.g5 { color: var(--ice); border: 1px solid rgba(159, 184, 255, .35); }
+  .mode { font-family: var(--mono); font-size: 10px; color: var(--dust); }
+  .rate { font-family: var(--mono); font-size: 11px; color: var(--dust); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rate b { color: var(--light); font-weight: 400; }
+  .sig { display: flex; align-items: center; gap: 8px; }
+  .sig .bars { display: flex; gap: 2px; align-items: flex-end; height: 12px; }
+  .sig .bars i { width: 3px; background: var(--hair); border-radius: 1px; }
+  .sig .bars i.on { background: var(--signal); }
+  .sig .dbm { font-family: var(--mono); font-size: 11px; color: var(--dust); }
+  .empty { color: var(--dust); font-size: 13px; padding: 16px 0; text-align: center; font-family: var(--mono); letter-spacing: .04em; }
+  .events { max-height: 460px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; }
+  .event { display: flex; gap: 12px; align-items: center; font-size: 12.5px; padding: 11px 14px; border-radius: 9px; background: rgba(255, 255, 255, .015); min-width: 0; transition: background-color .15s; }
+  .event:hover { background: rgba(255, 255, 255, .035); }
+  .event .time { color: var(--dust); font-family: var(--mono); font-size: 10px; white-space: nowrap; }
+  .event .badge { font-family: var(--mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; white-space: nowrap; }
+  .event .txt { color: var(--light); overflow-wrap: anywhere; line-height: 1.45; }
+  .badge.wan_online { color: var(--signal); background: var(--signal-soft); }
+  .badge.wan_offline { color: var(--danger); background: rgba(224, 91, 77, .13); }
+  .badge.wan_ip_change { color: var(--sand); background: rgba(242, 192, 99, .12); }
+  .badge.session_restart { color: var(--sand); background: rgba(242, 192, 99, .12); }
+  .badge.router_reboot { color: var(--danger); background: rgba(224, 91, 77, .13); }
+  .badge.device_join { color: var(--teal); background: rgba(58, 214, 194, .1); }
+  .badge.device_leave { color: var(--dust); background: rgba(127, 138, 153, .1); }
+  .badge.device_move { color: var(--ice); background: rgba(159, 184, 255, .1); }
+
+  .banner {
+    display: none; margin-bottom: 18px; padding: 12px 16px; border-radius: 10px;
+    background: rgba(224, 91, 77, .08); border: 1px solid rgba(224, 91, 77, .35);
+    color: #F2A396; font-size: 12.5px; font-family: var(--mono);
+  }
+  footer { margin-top: 30px; color: var(--dust); font-size: 11px; font-family: var(--mono); letter-spacing: .06em; display: flex; gap: 18px; flex-wrap: wrap; }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(16px);
+    background: var(--glass); border: 1px solid var(--hair); padding: 10px 18px; border-radius: 10px;
+    font-size: 13px; color: var(--light); opacity: 0; pointer-events: none;
+    transition: opacity .25s, transform .25s; z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .tip {
+    position: fixed; z-index: 60; pointer-events: none;
+    background: var(--glass); border: 1px solid var(--hair);
+    border-radius: 10px; padding: 12px 14px;
+    font-family: var(--mono); font-size: 11px; color: var(--dust);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, .55);
+    opacity: 0; transform: translateY(4px);
+    transition: opacity .12s, transform .12s;
+    max-width: 250px;
+  }
+  .tip.show { opacity: 1; transform: translateY(0); }
+  .tip .t-name { color: var(--light); font-size: 12.5px; letter-spacing: .04em; margin-bottom: 2px; }
+  .tip .t-band { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 8px; }
+  .tip .t-row { display: flex; justify-content: space-between; gap: 18px; line-height: 1.9; font-variant-numeric: tabular-nums; }
+  .tip .t-row b { color: var(--light); font-weight: 400; }
+  .tip .t-total { border-top: 1px solid var(--hair); margin-top: 7px; padding-top: 7px; display: flex; justify-content: space-between; gap: 18px; font-variant-numeric: tabular-nums; }
+  .tip .t-total b { color: var(--signal); font-weight: 400; }
+  @media (prefers-reduced-motion: reduce) {
+    .pulse { animation: none; opacity: .3; }
+    * { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  }
+  @media (max-width: 600px) {
+    .readouts { grid-template-columns: 1fr 1fr; }
+    .readout .big { font-size: 24px; }
+    .hide-m { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="wordmark">ONT<em>WATCH</em></div>
+      <div class="tag">HG8145X6 · fiber line telemetry</div>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill reconnecting" id="statusPill" aria-live="polite"><span class="dot"></span><span id="statusText">CONNECTING…</span></span>
+    <span class="updated" id="updated">—</span>
+  </header>
+
+  <div class="banner" id="banner" role="alert"></div>
+
+  <section class="hero" aria-label="Connection status">
+    <div class="strand" id="strand"><span class="pulse" aria-hidden="true"></span></div>
+    <div class="hero-meta">
+      <span class="ip" id="metaIp">—</span>
+      <button class="copybtn" id="copyIp" aria-label="Copy WAN IP address" title="Copy IP">⧉</button>
+      <span id="metaBras">—</span>
+      <span id="metaVlan">—</span>
+    </div>
+    <div class="readouts">
+      <div class="readout down">
+        <div class="cap">Download <span id="downPeriod" class="sub" style="text-transform:none;letter-spacing:.08em"></span></div>
+        <div class="big" id="rDown">—</div>
+        <div class="sub" id="downSub">—</div>
+      </div>
+      <div class="readout up">
+        <div class="cap">Upload</div>
+        <div class="big" id="rUp">—</div>
+        <div class="sub" id="upSub">—</div>
+      </div>
+      <div class="readout">
+        <div class="cap">Session</div>
+        <div class="sess" id="rSession">—</div>
+        <div class="sub" id="sessionSub">—</div>
+      </div>
+      <div class="readout">
+        <div class="cap">Router</div>
+        <div class="sess" id="rRouter">—</div>
+        <div class="sub" id="routerSub">—</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Transfer chart">
+    <div class="panel-head">
+      <h2>Transfer</h2>
+      <div class="range" role="group" aria-label="Time range">
+        <button data-h="24" class="active">24H</button>
+        <button data-h="168">7D</button>
+        <button data-h="720">30D</button>
+      </div>
+      <div class="hint" id="chartHint">—</div>
+    </div>
+    <div class="chart-box">
+      <div class="chart-cover" id="chartCover">Waiting for the first reading…</div>
+      <canvas id="transferChart"></canvas>
+    </div>
+    <div class="share" id="share">
+      <div class="bar" id="shareBar" aria-hidden="true"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Connected devices">
+    <div class="panel-head">
+      <h2>Devices</h2>
+      <div class="hint" id="devCount">—</div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Device</th><th>IP</th><th>Network</th><th>Link</th><th class="hide-m">Signal</th><th class="hide-m">Mode</th></tr></thead>
+        <tbody id="devBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Event log">
+    <div class="panel-head"><h2>Events</h2></div>
+    <div class="events" id="events" aria-live="polite"></div>
+  </section>
+
+  <footer>
+    <span>ONTWATCH</span>
+    <span id="footPoll">polls every 30s</span>
+    <span id="footLast">—</span>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="tip" id="tip" role="tooltip" aria-hidden="true"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const RANGE = { hours: 24 };
+let LAST_TRAFFIC = null;
+const SSID_COLORS = ["#3AD6C2", "#9FB8FF", "#F2C063", "#8FA3B8", "#E0879A"];
+const numFmt = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
+const timeFmt = new Intl.DateTimeFormat("en", { hour: "2-digit", minute: "2-digit" });
+const dayFmt = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" });
+const relFmt = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+
+function humanBytes(n) {
+  n = Number(n) || 0;
+  if (n <= 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0;
+  while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+  return numFmt.format(n) + " " + units[i];
+}
+function humanTime(s) {
+  s = Number(s) || 0;
+  if (s <= 0) return "0s";
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  if (d) return d + "d " + h + "h " + m + "m";
+  if (h) return h + "h " + m + "m";
+  return m + "m";
+}
+function ago(ts) {
+  const sec = Math.round(Date.now() / 1000 - ts);
+  if (Math.abs(sec) < 60) return relFmt.format(-Math.max(1, sec), "second");
+  if (Math.abs(sec) < 3600) return relFmt.format(-Math.round(sec / 60), "minute");
+  if (Math.abs(sec) < 86400) return relFmt.format(-Math.round(sec / 3600), "hour");
+  return relFmt.format(-Math.round(sec / 86400), "day");
+}
+async function api(path) {
+  const r = await fetch(path);
+  if (!r.ok) throw new Error(path + " → " + r.status);
+  return r.json();
+}
+
+function deviceIcon(name) {
+  const n = (name || "").toLowerCase();
+  if (/(iphone|android|galaxy|pixel|redmi|xiaomi|huawei|oppo|vivo|samsung|phone)/.test(n)) return "phone";
+  if (/(roku|tv|chromecast|fire|echo|alexa|esp32|switch|ps4|ps5|xbox|playstation)/.test(n)) return "tv";
+  if (/(pc|desktop|ntb|notebook|thinkpad|macbook|laptop|server|workstation)/.test(n)) return "pc";
+  if (/(printer|print|scanner)/.test(n)) return "print";
+  return "generic";
+}
+const ICONS = {
+  phone: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFB454" stroke-width="2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>',
+  tv: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9FB8FF" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M8 2.5 12 6l4-3.5M2.5 12h19"/></svg>',
+  pc: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3AD6C2" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg>',
+  print: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F2C063" stroke-width="2" stroke-linecap="round"><path d="M7 8V3h10v5"/><rect x="3.5" y="8" width="17" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>',
+  generic: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7A8B99" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 13h2M11 13h2"/></svg>',
+};
+function signalBars(rssi) {
+  const r = Number(rssi);
+  let on = 0;
+  if (r >= -50) on = 4; else if (r >= -60) on = 3; else if (r >= -70) on = 2; else if (r >= -80) on = 1;
+  const hs = [5, 8, 11, 14];
+  return '<div class="sig"><div class="bars">' + hs.map((h, i) => '<i style="height:' + h + 'px" class="' + (i < on ? "on" : "") + '"></i>').join("") +
+    '</div><span class="dbm">' + rssi + ' dBm</span></div>';
+}
+
+function renderOverview(o) {
+  const wan = o.wan || {}, sys = o.system || {};
+  const pill = $("statusPill");
+  $("strand").classList.toggle("dark", !(wan.status === "Connected"));
+  if (wan.error) {
+    pill.className = "pill offline"; $("statusText").textContent = "ROUTER UNREACHABLE";
+    $("banner").style.display = "block";
+    $("banner").textContent = "Router unreachable — retrying every 30s. Last error: " + wan.error;
+  } else if (wan.status === "Connected") {
+    pill.className = "pill online"; $("statusText").textContent = "ONLINE";
+    $("banner").style.display = "none";
+  } else {
+    pill.className = "pill reconnecting"; $("statusText").textContent = "WAN " + (wan.status || "UNKNOWN").toUpperCase();
+  }
+  $("metaIp").textContent = wan.ip || "—";
+  $("metaBras").textContent = wan.bras ? "via " + wan.bras : "";
+  $("metaVlan").textContent = (wan.vlan ? "VLAN " + wan.vlan : "") + (wan.mtu ? " · MTU " + wan.mtu : "");
+  $("rSession").textContent = humanTime(wan.session_uptime);
+  $("sessionSub").textContent = wan.username || "";
+  $("rRouter").textContent = humanTime(sys.uptime);
+  $("routerSub").textContent = "CPU " + (sys.cpu_used || "—") + " · RAM " + (sys.mem_used || "—");
+  if (o.last_poll) $("updated").textContent = "updated " + ago(o.last_poll);
+}
+
+function renderTotals(t, hours) {
+  LAST_TRAFFIC = t;
+  const period = hours === 24 ? "last 24 hours" : hours === 168 ? "last 7 days" : "last 30 days";
+  let down = 0, up = 0;
+  const ssids = Object.keys(t.series || {});
+  ssids.forEach(s => t.series[s].forEach(r => { down += r.sent; up += r.recv; }));
+  const d = humanBytes(down), u = humanBytes(up);
+  const [dV, dU] = d.split(" "), [uV, uU] = u.split(" ");
+  $("downPeriod").textContent = " · " + period;
+  $("rDown").innerHTML = dV + '<span class="unit">' + dU + "</span>";
+  $("rUp").innerHTML = uV + '<span class="unit">' + uU + "</span>";
+  $("downSub").textContent = "≈ " + humanBytes(up + down) + " moved · " + ssids.length + " networks";
+  $("upSub").textContent = period;
+  $("chartHint").textContent = ssids.length + " SSIDs · " + (t.bucket >= 86400 ? "daily" : "hourly") + " buckets";
+  const parts = [];
+  ssids.forEach((s, i) => parts.push('<div class="item" data-ssid="' + esc(s) + '"><span class="sw" style="background:' + SSID_COLORS[i % SSID_COLORS.length] + '"></span>' + s + '</div>'));
+  $("legend").innerHTML = parts.join("");
+  const total = Math.max(1, down + up);
+  $("shareBar").innerHTML = ssids.map((s, i) => {
+    const v = t.series[s].reduce((a, r) => a + r.sent + r.recv, 0);
+    return '<i style="width:' + (v / total * 100) + '%;background:' + SSID_COLORS[i % SSID_COLORS.length] + '"></i>';
+  }).join("");
+}
+
+function renderDevices(devices) {
+  $("devCount").textContent = devices.length === 0 ? "—" : devices.length + (devices.length === 1 ? " device" : " devices");
+  if (!devices.length) {
+    $("devBody").innerHTML = '<tr><td colspan="6"><div class="empty">No devices on the air right now.</div></td></tr>';
+    return;
+  }
+  $("devBody").innerHTML = devices.map(d => {
+    const cls = (d.band || "").includes("5GHz") ? "g5" : "g2";
+    const ico = ICONS[deviceIcon(d.hostname || d.mac)] || ICONS.generic;
+    return '<tr>' +
+      '<td><div class="dev"><div class="ico">' + ico + '</div><div style="min-width:0"><div class="name">' + (d.hostname || "Unknown device") + '</div><div class="mac">' + d.mac + '</div></div></div></td>' +
+      '<td class="rate">' + (d.ip || "—") + '</td>' +
+      '<td><span class="band ' + cls + '" data-ssid="' + esc(d.ssid || "") + '">' + (d.ssid || "—") + '</span></td>' +
+      '<td class="rate">▼<b> ' + d.rx + 'M</b> · ▲<b> ' + d.tx + 'M</b></td>' +
+      '<td class="hide-m">' + signalBars(d.rssi) + '</td>' +
+      '<td class="hide-m"><span class="mode">' + (d.mode || "—") + '</span></td></tr>';
+  }).join("");
+}
+
+function renderEvents(events) {
+  if (!events.length) {
+    $("events").innerHTML = '<div class="empty">No events yet — the log fills as things happen.</div>';
+    return;
+  }
+  $("events").innerHTML = events.map(e =>
+    '<div class="event"><span class="time">' + ago(e.ts) + '</span><span class="badge ' + e.kind + '">' + e.kind.replace(/_/g, " ") + '</span><span class="txt">' + e.detail + '</span></div>'
+  ).join("");
+}
+
+let chart = null;
+function renderChart(t) {
+  const ssids = Object.keys(t.series || {}).sort();
+  if (!ssids.length) { $("chartCover").style.display = "grid"; return; }
+  $("chartCover").style.display = "none";
+  const labels = t.series[ssids[0]].map(r => r.ts * 1000);
+  const down = labels.map((_, i) => ssids.reduce((a, s) => a + (t.series[s][i] ? t.series[s][i].sent : 0), 0));
+  const up = labels.map((_, i) => ssids.reduce((a, s) => a + (t.series[s][i] ? t.series[s][i].recv : 0), 0));
+  const ctx = $("transferChart").getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, 0, 260);
+  grad.addColorStop(0, "rgba(255,180,84,.34)");
+  grad.addColorStop(1, "rgba(255,180,84,0)");
+  const hourly = t.bucket < 86400;
+  const data = { labels, datasets: [
+    { label: "Download", data: down, fill: true, backgroundColor: grad, borderColor: "#FFB454", borderWidth: 1.8, pointRadius: 0, tension: .35 },
+    { label: "Upload", data: up, fill: false, borderColor: "#E8ECEF", borderWidth: 1.4, pointRadius: 0, tension: .35 },
+  ]};
+  const opts = {
+    responsive: true, maintainAspectRatio: false,
+    interaction: { mode: "index", intersect: false },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: "#121820", borderColor: "#1E2732", borderWidth: 1,
+        titleColor: "#7A8B99", titleFont: { family: "'Fragment Mono', monospace", size: 11 },
+        bodyColor: "#E8ECEF", bodyFont: { family: "'Fragment Mono', monospace", size: 12 },
+        padding: 10, displayColors: true,
+        callbacks: {
+          title: (items) => hourly
+            ? timeFmt.format(new Date(items[0].parsed.x))
+            : dayFmt.format(new Date(items[0].parsed.x)),
+          label: (c) => c.datasetIndex === 0 ? " down  " + humanBytes(c.parsed.y) : " up  " + humanBytes(c.parsed.y),
+        },
+      },
+    },
+    scales: {
+      x: {
+        grid: { display: false },
+        border: { color: "#1E2732" },
+        ticks: {
+          color: "#7A8B99", maxRotation: 0, autoSkip: true, maxTicksLimit: 10,
+          font: { family: "'Fragment Mono', monospace", size: 10 },
+          callback: (v, i) => hourly ? timeFmt.format(new Date(labels[i])) : dayFmt.format(new Date(labels[i])),
+        },
+      },
+      y: {
+        grid: { color: "rgba(30,39,50,.6)" },
+        border: { display: false },
+        ticks: {
+          color: "#7A8B99", font: { family: "'Fragment Mono', monospace", size: 10 },
+          callback: (v) => humanBytes(v),
+        },
+      },
+    },
+  };
+  if (!chart) chart = new Chart($("transferChart"), { type: "line", data, options: opts });
+  else { chart.data = data; chart.update(); }
+}
+
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function periodLabel() {
+  return RANGE.hours === 24 ? "last 24 hours" : RANGE.hours === 168 ? "last 7 days" : "last 30 days";
+}
+function usageFor(ssid) {
+  let down = 0, up = 0, all = 0;
+  if (LAST_TRAFFIC && LAST_TRAFFIC.series) {
+    Object.keys(LAST_TRAFFIC.series).forEach(s => {
+      const tot = LAST_TRAFFIC.series[s].reduce((a, r) => a + r.sent + r.recv, 0);
+      all += tot;
+      if (s === ssid) {
+        LAST_TRAFFIC.series[s].forEach(r => { down += r.sent; up += r.recv; });
+      }
+    });
+  }
+  return { down, up, total: down + up, all };
+}
+function bandGuess(ssid) {
+  const n = String(ssid).toLowerCase();
+  if (/(5g|-5g|_5g)$/.test(n) || /5ghz/.test(n)) return "5GHz";
+  return "2.4GHz";
+}
+function showTip(el, ev) {
+  const ssid = el.dataset.ssid;
+  if (!ssid) return;
+  const u = usageFor(ssid);
+  const tip = $("tip");
+  tip.innerHTML =
+    '<div class="t-name">' + esc(ssid) + '</div>' +
+    '<div class="t-band">' + bandGuess(ssid) + " · " + periodLabel() + '</div>' +
+    '<div class="t-row"><span>DOWN</span><b>' + humanBytes(u.down) + '</b></div>' +
+    '<div class="t-row"><span>UP</span><b>' + humanBytes(u.up) + '</b></div>' +
+    '<div class="t-total"><span>total</span><b>' + humanBytes(u.total) + (u.all ? " · " + Math.round(u.total / u.all * 100) + "%" : "") + '</b></div>';
+  tip.classList.add("show");
+  tip.setAttribute("aria-hidden", "false");
+  const r = tip.getBoundingClientRect();
+  let x = ev.clientX + 14, y = ev.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - 14;
+  tip.style.left = x + "px";
+  tip.style.top = y + "px";
+}
+function hideTip() {
+  const tip = $("tip");
+  tip.classList.remove("show");
+  tip.setAttribute("aria-hidden", "true");
+}
+let tipEl = null;
+document.addEventListener("mouseover", (ev) => {
+  const el = ev.target.closest("[data-ssid]");
+  if (el && tipEl !== el) { tipEl = el; showTip(el, ev); }
+});
+document.addEventListener("mouseout", (ev) => {
+  if (ev.target.closest("[data-ssid]") && !(ev.relatedTarget && ev.relatedTarget.closest("[data-ssid]"))) {
+    tipEl = null;
+    hideTip();
+  }
+});
+
+let toastTimer;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+async function refresh() {
+  try {
+    const [o, t, d, e] = await Promise.all([
+      api("/api/overview"),
+      api("/api/traffic?hours=" + RANGE.hours),
+      api("/api/devices"),
+      api("/api/events"),
+    ]);
+    renderOverview(o);
+    renderTotals(t, RANGE.hours);
+    renderChart(t);
+    renderDevices(d.devices);
+    renderEvents(e.events);
+  } catch (err) {
+    $("banner").style.display = "block";
+    $("banner").textContent = "API unreachable — " + err.message;
+  }
+}
+
+$("copyIp").addEventListener("click", () => {
+  const ip = $("metaIp").textContent;
+  if (!ip || ip === "—") return;
+  navigator.clipboard.writeText(ip).then(() => toast("Copied " + ip));
+});
+document.querySelectorAll(".range button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    RANGE.hours = parseInt(btn.dataset.h);
+    document.querySelectorAll(".range button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    refresh();
+  });
+});
+
+refresh();
+setInterval(refresh, 30000);
+</script>
+</body>
+</html>

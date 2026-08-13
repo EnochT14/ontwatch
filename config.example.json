@@ -1,0 +1,9 @@
+{
+  "router": {
+    "host": "192.168.100.1",
+    "username": "root",
+    "password": ""
+  },
+  "port": 8090,
+  "poll_interval": 30
+}
